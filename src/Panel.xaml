@@ -1,0 +1,126 @@
+﻿<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="#10141E" TextElement.Foreground="#F3F6FC" TextElement.FontFamily="Segoe UI"
+        TextElement.FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Border.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#88EAD0"/>
+            <Setter Property="Foreground" Value="#092723"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="23,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}"
+                                BorderThickness="2" BorderBrush="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.84"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.65"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="White"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#F3F6FC"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Tile" CornerRadius="11" BorderThickness="1.5" BorderBrush="#394052" Background="#191F2D" Padding="14,13">
+                            <Grid>
+                                <ContentPresenter/>
+                                <Ellipse x:Name="Ring" Width="16" Height="16" Stroke="#8592A9" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#88EAD0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,4,0" Visibility="Hidden"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#98A8BD"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="#88EAD0"/>
+                                <Setter TargetName="Tile" Property="Background" Value="#173533"/>
+                                <Setter TargetName="Ring" Property="Stroke" Value="#88EAD0"/>
+                                <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="#9FF7DF"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="White"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value="0.5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Border.Resources>
+    <StackPanel Margin="30,22,30,24">
+        <DockPanel Margin="0,0,0,20">
+            <Viewbox Width="31" Height="31">
+                <Canvas Width="32" Height="32">
+                    <Path Data="M 11,4 H 29 V 20 H 24 M 19,27 H 3 V 11 H 21 V 27 Z" Stroke="#88EAD0" StrokeThickness="2.7" StrokeLineJoin="Round"/>
+                    <Path Data="M7,19 H11 L14,15 V23 L17,19 H20" Stroke="#88EAD0" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                </Canvas>
+            </Viewbox>
+            <TextBlock Text="MonitorFallback" FontSize="21" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse Name="StateDot" Fill="#88EAD0" Width="8" Height="8" Margin="0,2,8,0"/>
+                <TextBlock Name="State" Foreground="#C3CEE1" FontSize="13"/>
+            </StackPanel>
+        </DockPanel>
+        <Border CornerRadius="16" Padding="23,14">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0.3" EndPoint="1,0.7">
+                    <GradientStop Color="#1C263C" Offset="0"/>
+                    <GradientStop Color="#222E51" Offset="0.56"/>
+                    <GradientStop Color="#354776" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <TextBlock Name="ActiveTitle" FontSize="15" Foreground="#BFCFED"/>
+                    <TextBlock Name="Mode" FontSize="32" FontWeight="SemiBold" Margin="0,5,0,7"/>
+                    <TextBlock Name="Detail" FontSize="13" Foreground="#CBD7ED" MaxWidth="312" TextWrapping="Wrap" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Viewbox HorizontalAlignment="Right" Width="216" Height="148">
+                    <Canvas Width="216" Height="148">
+                        <Path Data="M96,114 L94,136 73,139 73,142 143,142 143,139 122,136 120,114Z" Fill="#9CABC8"/>
+                        <Rectangle Canvas.Left="5" Canvas.Top="2" Width="206" Height="121" RadiusX="8" RadiusY="8" Fill="#0A1021" Stroke="#A1B3D3" StrokeThickness="1.5"/>
+                        <Canvas Canvas.Top="8" Canvas.Left="11" Width="194" Height="107" ClipToBounds="True">
+                            <Rectangle Width="194" Height="107">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.2,1">
+                                        <GradientStop Color="#4762C0" Offset="0"/>
+                                        <GradientStop Color="#7F95F5" Offset="0.4"/>
+                                        <GradientStop Color="#F5C4AC" Offset="0.87"/>
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <Ellipse Canvas.Left="124" Canvas.Top="23" Width="38" Height="38" Fill="#FFF1C8"/>
+                            <Path Data="M0,64 L20,48 44,62 65,54 76,60 97,50 124,63 155,52 166,58 194,49 V107 H0Z" Fill="#716FBC"/>
+                            <Path Data="M0,56 Q18,46 44,66 T98,73 Q134,60 142,66 L176,51 194,54 V107 H0Z" Fill="#404F99"/>
+                            <Path Data="M0,80 C51,41 63,99 121,78 S162,51 194,64 V107 H0Z" Fill="#1F4272"/>
+                            <Path Data="M0,80 Q33,64 73,86 T155,86 Q184,71 194,75 V107 H0Z" Fill="#12334E"/>
+                            <Path Data="M0,99 C44,73 88,117 138,94 Q176,74 194,85 V107 H0Z" Fill="#10263D"/>
+                            <Path Data="M29,21 h5 M31.5,18.5 v5 M79,33 h3 M80.5,31.5 v3 M175,14 h3 M176.5,12.5 v3" Stroke="#EAF9FF" StrokeThickness="1"/>
+                        </Canvas>
+                        <Ellipse Canvas.Left="106" Canvas.Top="117" Width="4" Height="4" Fill="#88EAD0"/>
+                    </Canvas>
+                </Viewbox>
+            </Grid>
+        </Border>
+        <DockPanel Margin="0,23,0,12">
+            <TextBlock Text="Разрешение резервного экрана" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock Text="60 Гц" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#B6C5DE"/>
+        </DockPanel>
+        <UniformGrid Name="Options" Rows="1" Columns="4" Margin="-5,0"/>
+        <TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#B6C5DE" FontSize="13" Margin="0,13,0,0" MinHeight="38" AutomationProperties.LiveSetting="Polite"/>
+        <Border Height="1" Background="#2D3546" Margin="0,10,0,17"/>
+        <DockPanel LastChildFill="False">
+            <Button Name="Apply" DockPanel.Dock="Right" Content="Сохранить" IsDefault="True"/>
+            <Button Name="Startup" DockPanel.Dock="Left" Background="#283245" Foreground="#E3ECFB" Padding="15,12"/>
+        </DockPanel>
+    </StackPanel>
+</Border>
