@@ -13,19 +13,77 @@ internal static class PanelTest
     [STAThread]
     static void Main(string[] args)
     {
-        new Application();
+        new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        CheckCaption();
         Resolution saved = null;
         var panel = new Panel(Resolution.Presets[2], value => saved = value);
         var root = panel.Root;
-        double width = 680;
+        double width = Panel.PanelWidth;
         root.Measure(new Size(width, double.PositiveInfinity));
         root.Arrange(new Rect(0, 0, width, root.DesiredSize.Height));
         root.UpdateLayout();
+        SavePreview(root, args[0]);
+        panel.PixelsWide.Text = "3440";
+        panel.PixelsHigh.Text = "1440";
+        root.UpdateLayout();
+        SavePreview(root, Path.Combine(Path.GetDirectoryName(args[0]), "custom.png"));
+        if (!panel.Apply.IsEnabled || panel.Custom.IsChecked != true) throw new Exception("Custom input failed");
+        var save = new ButtonAutomationPeer(panel.Apply);
+        ((IInvokeProvider)save.GetPattern(PatternInterface.Invoke)).Invoke();
+        root.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(delegate {}));
+        if (saved == null || saved.Key != "3440x1440" || Resolution.Parse(saved.Key).Key != saved.Key)
+            throw new Exception("Custom resolution failed");
+        var xml = new System.Xml.XmlDocument();
+        xml.LoadXml(DriverModes.Generate(saved));
+        if (xml.SelectNodes("/vdd_settings/resolutions/resolution[width=3440 and height=1440 and refresh_rate=60]").Count != 1)
+            throw new Exception("Missing custom mode in MttVDD settings");
+        foreach (string invalid in new[] { "", "0", "99999", "abc", "-960", "2.5" })
+        {
+            panel.PixelsWide.Text = invalid;
+            panel.Refresh();
+            if (panel.Apply.IsEnabled) throw new Exception("Invalid width allowed: " + invalid);
+        }
+        panel.PixelsWide.Text = "8192";
+        panel.PixelsHigh.Text = "8192";
+        if (panel.Apply.IsEnabled) throw new Exception("Excessive pixel count allowed");
+        panel.PixelsWide.Text = "1080";
+        panel.PixelsHigh.Text = "1920";
+        if (!panel.Apply.IsEnabled) throw new Exception("Portrait mode rejected");
+        Console.WriteLine("OK custom, portrait, invalid input and driver XML");
+        saved = null;
+        CheckPresets(panel, root, ref saved);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(IntPtr hwnd, int index);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr kind, IntPtr image);
+
+    private static void CheckCaption()
+    {
+        var window = new Window { Title = "MonitorFallback", ResizeMode = ResizeMode.CanMinimize };
+        window.SourceInitialized += delegate { Panel.StyleCaption(window); };
+        IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        if ((GetWindowLong(hwnd, -20) & 1) == 0 ||
+            SendMessage(hwnd, 0x7f, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero ||
+            SendMessage(hwnd, 0x7f, new IntPtr(1), IntPtr.Zero) != IntPtr.Zero)
+            throw new Exception("Native caption still has an icon");
+        window.Close();
+        Console.WriteLine("OK native caption without icon");
+    }
+
+    private static void SavePreview(FrameworkElement root, string path)
+    {
+        double width = root.ActualWidth;
         var bitmap = new RenderTargetBitmap((int)width * 2, (int)root.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
         bitmap.Render(root);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
-        using (var file = File.Create(args[0])) png.Save(file);
+        using (var file = File.Create(path)) png.Save(file);
+    }
+
+    private static void CheckPresets(Panel panel, FrameworkElement root, ref Resolution saved)
+    {
         foreach (var option in panel.Options)
         {
             if (string.IsNullOrEmpty(AutomationProperties.GetName(option)))

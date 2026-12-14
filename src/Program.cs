@@ -55,7 +55,7 @@ internal static class Program
                 try
                 {
                     if (background) ConfigureBackgroundLog();
-                    Console.WriteLine("MonitorFallback 2.0");
+                    Console.WriteLine("MonitorFallback 2.1");
                     if (!DisplayDevices.FindDriver().HasValue)
                     {
                         Console.WriteLine("Устанавливаю подписанный драйвер виртуального монитора.");
@@ -148,6 +148,8 @@ internal static class Program
                 bool? previousPhysical = null;
                 int samples = 0;
                 string lastStatus = null;
+                string preparedKey = null;
+                DateTime retryAt = DateTime.MinValue;
 
                 do
                 {
@@ -160,6 +162,21 @@ internal static class Program
                         uint? driver = DisplayDevices.FindDriver();
                         if (!driver.HasValue) throw new InvalidOperationException("Windows ещё не видит виртуальный драйвер.");
                         bool enabled = DisplayDevices.DriverEnabled(driver.Value);
+                        var resolution = Resolution.Load();
+                        if (resolution.IsCustom && preparedKey != resolution.Key &&
+                            samples == DebounceSamples && DateTime.UtcNow >= retryAt)
+                        {
+                            try
+                            {
+                                if (DriverModes.Prepare(resolution)) preparedKey = resolution.Key;
+                                else Status(ref lastStatus, "Сторонняя конфигурация MttVDD. Добавьте режим вручную.");
+                            }
+                            catch (Exception error)
+                            {
+                                Status(ref lastStatus, "Не удалось добавить режим. " + error.Message);
+                            }
+                            retryAt = preparedKey == resolution.Key ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(30);
+                        }
                         switch (NextAction(samples, physicalPresent, physicalPresent && enabled && DisplayTopology.PhysicalOnly(), enabled))
                         {
                             case Action.EnableVirtual:
@@ -184,7 +201,6 @@ internal static class Program
                                     Status(ref lastStatus, "Жду активации резервного монитора.");
                                     break;
                                 }
-                                var resolution = Resolution.Load();
                                 Status(ref lastStatus, DisplayDevices.TryMode(resolution, true)
                                     ? "Резервный экран активен. " + resolution.Dimensions + ", 60 Гц."
                                     : "Режим " + resolution.Dimensions + " недоступен. Выберите другое разрешение.");

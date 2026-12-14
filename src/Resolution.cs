@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.Win32;
+using System.Globalization;
 
 internal sealed class Resolution
 {
@@ -22,9 +23,23 @@ internal sealed class Resolution
         Label = label;
     }
 
+    internal bool IsCustom { get { return Label == null; } }
+
+    internal static Resolution FromInput(string width, string height)
+    {
+        uint w, h;
+        if (!uint.TryParse(width, NumberStyles.None, CultureInfo.InvariantCulture, out w) ||
+            !uint.TryParse(height, NumberStyles.None, CultureInfo.InvariantCulture, out h) ||
+            w < 480 || h < 480 || w > 8192 || h > 8192 || (long)w * h > 7680L * 4320)
+            return null;
+        return Array.Find(Presets, r => r.Width == w && r.Height == h) ?? new Resolution(w, h, null);
+    }
+
     internal static Resolution Parse(string text)
     {
-        return Array.Find(Presets, r => r.Key == text) ?? Presets[2];
+        string[] parts = (text ?? "").Split('x');
+        var parsed = parts.Length == 2 ? FromInput(parts[0], parts[1]) : null;
+        return parsed ?? Presets[2];
     }
 
     internal static Resolution Load()
