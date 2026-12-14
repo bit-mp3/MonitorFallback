@@ -16,6 +16,11 @@ internal sealed class Panel
     internal const int PanelWidth = 474;
     internal readonly FrameworkElement Root;
     internal readonly RadioButton Custom;
+    internal readonly ComboBox Languages;
+    private Language language;
+    private string hintKey = "Default";
+    private string hintValue;
+    private readonly Action<Language> persistLanguage;
     internal readonly TextBox PixelsWide, PixelsHigh;
     internal readonly Button Apply, Startup;
     internal readonly RadioButton[] Options = new RadioButton[Resolution.Presets.Length];
@@ -26,9 +31,12 @@ internal sealed class Panel
     private bool installed, pending, running;
     private readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
 
-    internal Panel(Resolution preferred, Action<Resolution> persist)
+    internal Panel(Resolution preferred, Action<Resolution> persist, Language initialLanguage,
+        Action<Language> saveLanguage)
     {
         save = persist;
+        persistLanguage = saveLanguage;
+        language = initialLanguage;
         selected = preferred;
         using (var stream = typeof(Panel).Assembly.GetManifestResourceStream("Panel.xaml"))
             Root = (FrameworkElement)XamlReader.Load(stream);
@@ -40,6 +48,9 @@ internal sealed class Panel
         mode = Get<TextBlock>("Mode");
         detail = Get<TextBlock>("Detail");
 
+        Languages = Get<ComboBox>("Languages");
+        Languages.ItemsSource = Language.All;
+        Languages.SelectedItem = language;
         Custom = Get<RadioButton>("Custom");
         PixelsWide = Get<TextBox>("PixelsWide");
         PixelsHigh = Get<TextBox>("PixelsHigh");
@@ -59,12 +70,11 @@ internal sealed class Panel
             label.Children.Add(new TextBlock { Text = preset.Label, FontSize = 13,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
             var option = new RadioButton { GroupName = "DisplayMode", Content = label, IsChecked = preset == selected };
-            AutomationProperties.SetName(option, preset.Label + ", " + preset.Dimensions + ", 60 Гц");
             option.Checked += delegate
             {
                 selected = preset;
                 Apply.IsEnabled = true;
-                hint.Text = "Выбрано " + preset.Dimensions + " при 60 Гц.";
+                ShowHint("Selected", preset.Dimensions);
             };
             Options[Array.IndexOf(Resolution.Presets, preset)] = option;
             Get<StackPanel>("Options").Children.Add(option);
@@ -73,7 +83,45 @@ internal sealed class Panel
         Startup.Click += delegate { UpdateStartup(); };
         timer.Interval = TimeSpan.FromSeconds(2);
         timer.Tick += delegate { Refresh(); };
-        hint.Text = "Размер в пикселях применяется только к резервному экрану.";
+        Languages.SelectionChanged += delegate
+        {
+            var next = Languages.SelectedItem as Language;
+            if (next == null || next == language) return;
+            language = next;
+            Translate();
+            try { persistLanguage(language); }
+            catch (Exception) { ShowHint("LanguageError"); }
+        };
+        Translate();
+    }
+
+    private void ShowHint(string key, string value = null)
+    {
+        hintKey = key;
+        hintValue = value;
+        hint.Text = string.Format(language[key], value);
+    }
+
+    private void Translate()
+    {
+        Root.Language = System.Windows.Markup.XmlLanguage.GetLanguage(language.Code);
+        Languages.ToolTip = language["Language"];
+        AutomationProperties.SetName(Languages, language["Language"]);
+        Get<TextBlock>("Heading").Text = language["Heading"];
+        Get<TextBlock>("Rate").Text = "60 " + language["Hz"];
+        Custom.Content = language["Custom"];
+        AutomationProperties.SetName(Custom, language["Custom"]);
+        PixelsWide.ToolTip = language["Width"];
+        PixelsHigh.ToolTip = language["Height"];
+        AutomationProperties.SetName(PixelsWide, language["Width"]);
+        AutomationProperties.SetName(PixelsHigh, language["Height"]);
+        Apply.Content = language["Save"];
+        for (int i = 0; i < Options.Length; i++)
+        {
+            var preset = Resolution.Presets[i];
+            AutomationProperties.SetName(Options[i], preset.Label + ", " + preset.Dimensions + ", 60 " + language["Hz"]);
+        }
+        ShowHint(hintKey, hintValue);
         Refresh();
     }
 
@@ -90,10 +138,10 @@ internal sealed class Panel
         Apply.IsEnabled = selected != null;
         if (selected == null)
         {
-            hint.Text = "Введите целые значения от 480 до 8192 пикселей. Максимум 33 177 600 пикселей в кадре.";
+            ShowHint("Invalid");
             return;
         }
-        hint.Text = "Для нового размера сохраните настройку, затем включите и снова выключите основной монитор.";
+        ShowHint("CustomHint");
     }
 
     private bool WorkerInstalled()
@@ -116,15 +164,15 @@ internal sealed class Panel
                 foreach (var process in processes)
                     using (process)
                         if (process.SessionId == self.SessionId) running = true;
-            state.Text = running ? "Автопереключение работает" : "Автопереключение выключено";
-            if (!pending) Startup.Content = installed && running ? "Отключить автозапуск" :
-                running ? "Обновить автозапуск" : "Включить автозапуск";
+            state.Text = language[running ? "Running" : "Stopped"];
+            Startup.Content = language[installed && running ? "Disable" : running ? "Update" : "Enable"];
             string current = DisplayDevices.CurrentVirtualMode();
+            title.Text = language[current != null ? "Virtual" : "Physical"];
             bool active = current != null;
-            title.Text = active ? "Виртуальный экран" : "Основной экран";
-            string[] parts = active ? current.Split('·') : DisplayDevices.CurrentPrimaryMode().Split('·');
+            string display = current ?? DisplayDevices.CurrentPrimaryMode();
+            string[] parts = (display ?? language["NoSignal"]).Split('·');
             mode.Text = parts[0].Trim();
-            detail.Text = parts.Length > 1 ? parts[1].Trim() : "";
+            detail.Text = parts.Length > 1 ? parts[1].Trim() + " " + language["Hz"] : "";
             for (int i = 0; i < Options.Length; i++)
             {
                 var preset = Resolution.Presets[i];
@@ -133,7 +181,7 @@ internal sealed class Panel
             Apply.IsEnabled = selected != null && (selected.IsCustom ||
                 Options[Array.IndexOf(Resolution.Presets, selected)].IsEnabled);
         }
-        catch (Exception error) { hint.Text = error.Message; }
+        catch (Exception) { ShowHint("ReadError"); }
     }
 
     private void SaveSelected()
@@ -145,18 +193,17 @@ internal sealed class Panel
             bool available = active && DisplayDevices.TryMode(selected, false);
             if (!selected.IsCustom && !available && active)
             {
-                hint.Text = "Драйвер отклонил этот режим. Выберите другое разрешение.";
+                ShowHint("Rejected");
                 return;
             }
             save(selected);
-            hint.Text = "Сохранено " + selected.Dimensions + ". ";
-            if (!installed || !running) hint.Text += "Включите или обновите автозапуск.";
-            else if (available) hint.Text += "Текущий режим показан вверху окна.";
-            else if (selected.IsCustom && !DriverModes.CanConfigure())
-                hint.Text += "Добавьте этот размер в вашу конфигурацию MttVDD.";
-            else hint.Text += "Режим будет запрошен при следующем включении резерва.";
+            string key = "SavedLater";
+            if (!installed || !running) key = "SavedStartup";
+            else if (available) key = "SavedActive";
+            else if (selected.IsCustom && !DriverModes.CanConfigure()) key = "SavedDriver";
+            ShowHint(key, selected.Dimensions);
         }
-        catch (Exception error) { hint.Text = "Не удалось сохранить настройку. " + error.Message; }
+        catch (Exception) { ShowHint("SaveError"); }
     }
 
     private void UpdateStartup()
@@ -166,7 +213,7 @@ internal sealed class Panel
         {
             bool remove = installed && running;
             string script = Path.Combine(folder, "Autostart.ps1");
-            if (!File.Exists(script)) throw new FileNotFoundException("Распакуйте архив целиком.");
+            if (!File.Exists(script)) { ShowHint("Extract"); return; }
             var info = new ProcessStartInfo {
                 FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\"" + (remove ? " -Remove" : ""),
@@ -175,7 +222,7 @@ internal sealed class Panel
             };
             pending = true;
             Startup.IsEnabled = false;
-            hint.Text = "Windows обновляет автозапуск…";
+            ShowHint("Updating");
             var process = new Process { StartInfo = info, EnableRaisingEvents = true };
             process.Exited += delegate
             {
@@ -183,19 +230,18 @@ internal sealed class Panel
                 {
                     pending = false;
                     Startup.IsEnabled = true;
-                    hint.Text = process.ExitCode == 0 ? (remove ? "Автозапуск отключён." : "Автозапуск включён.")
-                        : "Не удалось обновить автозапуск. Проверьте комплектность архива и права администратора.";
+                    ShowHint(process.ExitCode == 0 ? (remove ? "Disabled" : "Enabled") : "StartupError");
                     process.Dispose();
                     Refresh();
                 }));
             };
             process.Start();
         }
-        catch (Exception error)
+        catch (Exception)
         {
             pending = false;
             Startup.IsEnabled = true;
-            hint.Text = error.Message;
+            ShowHint("StartupError");
         }
     }
 
@@ -237,7 +283,7 @@ internal sealed class Panel
             return Program.Run(args);
         }
         var app = new Application();
-        var panel = new Panel(Resolution.Load(), r => r.Save());
+        var panel = new Panel(Resolution.Load(), r => r.Save(), Language.Load(), item => item.Save());
         var workArea = SystemParameters.WorkArea;
         panel.Root.Width = PanelWidth;
         var viewport = new Viewbox { Child = panel.Root, StretchDirection = StretchDirection.DownOnly };

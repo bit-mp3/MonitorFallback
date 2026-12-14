@@ -16,7 +16,9 @@ internal static class PanelTest
         new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         CheckCaption();
         Resolution saved = null;
-        var panel = new Panel(Resolution.Presets[2], value => saved = value);
+        Language savedLanguage = null;
+        var russian = Language.Resolve("ru", System.Globalization.CultureInfo.InvariantCulture);
+        var panel = new Panel(Resolution.Presets[2], value => saved = value, russian, value => savedLanguage = value);
         var root = panel.Root;
         double width = Panel.PanelWidth;
         root.Measure(new Size(width, double.PositiveInfinity));
@@ -27,6 +29,28 @@ internal static class PanelTest
         panel.PixelsHigh.Text = "1440";
         root.UpdateLayout();
         SavePreview(root, Path.Combine(Path.GetDirectoryName(args[0]), "custom.png"));
+        foreach (Language item in Language.All)
+        {
+            item.Validate();
+            panel.Languages.SelectedItem = item;
+            root.UpdateLayout();
+            if (savedLanguage != item || (string)panel.Apply.Content != item["Save"] ||
+                panel.PixelsWide.Text != "3440" || panel.PixelsHigh.Text != "1440" ||
+                AutomationProperties.GetName(panel.PixelsHigh) != item["Height"] ||
+                !panel.Apply.IsEnabled || panel.Custom.IsChecked != true || saved != null)
+                throw new Exception("Language switch failed: " + item.Code);
+            SavePreview(root, Path.Combine(Path.GetDirectoryName(args[0]), item.Code + ".png"));
+            panel.PixelsWide.Text = "0";
+            if (panel.Apply.IsEnabled || ((System.Windows.Controls.TextBlock)root.FindName("Hint")).Text != item["Invalid"])
+                throw new Exception("Validation translation failed: " + item.Code);
+            panel.PixelsWide.Text = "3440";
+            Console.WriteLine("OK language " + item.Code);
+        }
+        if (Language.Resolve(null, new System.Globalization.CultureInfo("fr-CA")).Code != "fr" ||
+            Language.Resolve("invalid", new System.Globalization.CultureInfo("ja-JP")).Code != "en" ||
+            Language.Resolve("uk", new System.Globalization.CultureInfo("en-US")).Code != "uk")
+            throw new Exception("Language fallback failed");
+        panel.Languages.SelectedItem = russian;
         if (!panel.Apply.IsEnabled || panel.Custom.IsChecked != true) throw new Exception("Custom input failed");
         var save = new ButtonAutomationPeer(panel.Apply);
         ((IInvokeProvider)save.GetPattern(PatternInterface.Invoke)).Invoke();

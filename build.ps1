@@ -27,7 +27,10 @@ Copy-Item "$PSScriptRoot\DRIVER-LICENSE.txt" "$dist\driver\LICENSE.txt" -Force
 Copy-Item "$PSScriptRoot\scripts\*" $dist -Force
 $common = @('/nologo','/warnaserror','/platform:x64','/optimize+','/codepage:65001',
     "$src\Version.cs","$src\DriverModes.cs","$src\Resolution.cs","$src\DisplayTopology.cs","$src\DisplayDevices.cs")
-$ui = @("$src\Panel.cs","$src\Program.cs","/resource:$src\Panel.xaml,Panel.xaml","/r:$framework\System.Xaml.dll")
+$ui = @("$src\Language.cs","$src\Panel.cs","$src\Program.cs","/resource:$src\Panel.xaml,Panel.xaml","/r:$framework\System.Xaml.dll")
+foreach ($language in Get-ChildItem -LiteralPath "$src\Languages" -Filter '*.txt') {
+    $ui += "/resource:$($language.FullName),Languages.$($language.Name)"
+}
 foreach ($name in 'PresentationFramework','PresentationCore','WindowsBase','UIAutomationTypes','UIAutomationProvider') {
     $ui += "/r:$framework\WPF\$name.dll"
 }

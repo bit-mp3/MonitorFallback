@@ -55,7 +55,7 @@ internal static class Program
                 try
                 {
                     if (background) ConfigureBackgroundLog();
-                    Console.WriteLine("MonitorFallback 2.1.1");
+                    Console.WriteLine("MonitorFallback 2.2.0");
                     if (!DisplayDevices.FindDriver().HasValue)
                     {
                         Console.WriteLine("Устанавливаю подписанный драйвер виртуального монитора.");
@@ -90,7 +90,8 @@ internal static class Program
     private static void Check()
     {
         Console.WriteLine("Physical displays: " + DisplayTopology.PhysicalCount());
-        Console.WriteLine("Virtual mode: " + DisplayDevices.CurrentVirtualMode());
+        string current = DisplayDevices.CurrentVirtualMode();
+        Console.WriteLine("Virtual mode: " + (current == null ? "" : current + " Hz"));
         Console.WriteLine("Preferred mode: " + Resolution.Load().Key);
         if (DisplayTopology.VirtualActive())
             foreach (var preset in Resolution.Presets)

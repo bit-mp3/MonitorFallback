@@ -144,8 +144,8 @@ internal static class DisplayDevices
     internal static string CurrentPrimaryMode()
     {
         var mode = Mode.Empty();
-        if (!EnumDisplaySettings(null, -1, ref mode)) return "Нет сигнала";
-        return mode.Width + " × " + mode.Height + "  ·  " + mode.Hz + " Гц";
+        if (!EnumDisplaySettings(null, -1, ref mode)) return null;
+        return mode.Width + " × " + mode.Height + "  ·  " + mode.Hz;
     }
 
     internal static string CurrentVirtualMode()
@@ -153,7 +153,7 @@ internal static class DisplayDevices
         string name = VirtualAdapter();
         var mode = Mode.Empty();
         if (name == null || !EnumDisplaySettings(name, -1, ref mode)) return null;
-        return mode.Width + " × " + mode.Height + "  ·  " + mode.Hz + " Гц";
+        return mode.Width + " × " + mode.Height + "  ·  " + mode.Hz;
     }
 
     internal static bool TryMode(Resolution requested, bool apply)
