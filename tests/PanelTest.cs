@@ -29,6 +29,13 @@ internal static class PanelTest
         panel.PixelsHigh.Text = "1440";
         root.UpdateLayout();
         SavePreview(root, Path.Combine(Path.GetDirectoryName(args[0]), "custom.png"));
+        foreach (var tag in new[] { "de-DE", "en-GB", "es-MX", "fr-CA", "it-IT", "pl-PL",
+            "pt-BR", "pt-PT", "ru-RU", "tr-TR", "uk-UA" })
+        {
+            var culture = new System.Globalization.CultureInfo(tag);
+            if (Language.Resolve(null, culture).Code != culture.TwoLetterISOLanguageName)
+                throw new Exception("Windows language detection failed: " + tag);
+        }
         foreach (Language item in Language.All)
         {
             item.Validate();
@@ -46,8 +53,7 @@ internal static class PanelTest
             panel.PixelsWide.Text = "3440";
             Console.WriteLine("OK language " + item.Code);
         }
-        if (Language.Resolve(null, new System.Globalization.CultureInfo("fr-CA")).Code != "fr" ||
-            Language.Resolve("invalid", new System.Globalization.CultureInfo("ja-JP")).Code != "en" ||
+        if (Language.Resolve("invalid", new System.Globalization.CultureInfo("ja-JP")).Code != "en" ||
             Language.Resolve("uk", new System.Globalization.CultureInfo("en-US")).Code != "uk")
             throw new Exception("Language fallback failed");
         panel.Languages.SelectedItem = russian;

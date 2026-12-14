@@ -8,7 +8,8 @@ internal sealed class Language
 {
     internal static readonly Language[] All = {
         new Language("de"), new Language("en"), new Language("es"),
-        new Language("fr"), new Language("ru"), new Language("uk")
+        new Language("fr"), new Language("it"), new Language("pl"),
+        new Language("pt"), new Language("ru"), new Language("tr"), new Language("uk")
     };
 
     private const string Settings = @"Software\MonitorFallback";

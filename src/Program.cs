@@ -55,7 +55,7 @@ internal static class Program
                 try
                 {
                     if (background) ConfigureBackgroundLog();
-                    Console.WriteLine("MonitorFallback 2.2.0");
+                    Console.WriteLine("MonitorFallback 2.2.1");
                     if (!DisplayDevices.FindDriver().HasValue)
                     {
                         Console.WriteLine("Устанавливаю подписанный драйвер виртуального монитора.");
