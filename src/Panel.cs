@@ -73,7 +73,7 @@ internal sealed class Panel
         Startup.Click += delegate { UpdateStartup(); };
         timer.Interval = TimeSpan.FromSeconds(2);
         timer.Tick += delegate { Refresh(); };
-        hint.Text = "Размер в пикселях. Настройка действует только на резервный экран.";
+        hint.Text = "Размер в пикселях применяется только к резервному экрану.";
         Refresh();
     }
 
@@ -93,7 +93,7 @@ internal sealed class Panel
             hint.Text = "Введите целые значения от 480 до 8192 пикселей. Максимум 33 177 600 пикселей в кадре.";
             return;
         }
-        hint.Text = "Ширина × высота в пикселях. Если размер новый, включите основной монитор и снова выключите его после сохранения.";
+        hint.Text = "Для нового размера сохраните настройку, затем включите и снова выключите основной монитор.";
     }
 
     private bool WorkerInstalled()
